@@ -63,7 +63,7 @@ jobs:
           if ! git diff --quiet HEAD^ HEAD -- \
             apps/web packages package.json pnpm-lock.yaml pnpm-workspace.yaml \
             turbo.json render.yaml scripts/ci/deploy-render.mjs \
-            .github/workflows/ci.yml .github/workflows/infra-deploy.yml; then
+            .github/workflows/ci.yml; then
             echo 'render=true' >> "$GITHUB_OUTPUT"
           fi
 
@@ -146,6 +146,14 @@ jobs:
             -backend-config='allowed_account_ids=["623588627433"]'
       - name: Plan AWS stack
         run: terraform -chdir=infra/envs/dev plan -no-color -out=dev.tfplan
+      - name: Reject destructive AWS plans
+        run: |
+          set -euo pipefail
+          terraform -chdir=infra/envs/dev show -json dev.tfplan | \
+            jq -e '[.resource_changes[]? | select(.change.actions | index("delete"))] | length == 0' > /dev/null || {
+              echo 'Terraform plan replaces or deletes a resource. Review it manually before applying.' >&2
+              exit 1
+            }
       - name: Apply reviewed plan
         run: terraform -chdir=infra/envs/dev apply -no-color -auto-approve dev.tfplan
       - name: Report deployed stack outputs

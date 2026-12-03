@@ -101,6 +101,12 @@ resource "aws_instance" "app" {
 
   tags = { Name = "${var.name}-app" }
 
+  # The SSM parameter tracks the newest AMI. Do not replace an existing host
+  # merely because AWS publishes a newer image during an unrelated apply.
+  lifecycle {
+    ignore_changes = [ami]
+  }
+
   depends_on = [aws_iam_role_policy_attachment.ssm]
 }
 

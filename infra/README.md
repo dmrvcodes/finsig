@@ -58,6 +58,7 @@ The S3 backend uses S3 lock files, versioning and server-side encryption. Terraf
 - The Cognito pool is invite-only. Its public client is configured for authorization code flow without a client secret; the app must use PKCE. Cognito is for FinSig login; it does not grant PayPal reporting access.
 - The `app-config` secret is metadata only. Set its value through a guarded AWS command after DB application-user creation. Keep PayPal credentials out of Terraform.
 - CloudWatch creates a 14-day log group, but the app must be configured to publish logs to it. EC2 is initially an empty Amazon Linux host; SSM Agent availability and deployment still need an integration check.
+- The EC2 image is selected from the latest Amazon Linux SSM parameter on first creation. A newer image does not replace an existing host during routine Terraform applies; rebuild it in a reviewed maintenance change. The automatic deploy job rejects plans that delete or replace resources.
 - RDS has deletion protection, seven-day backups and a final snapshot. S3 versioning retains previous objects. These protections can continue to incur charges after the app is stopped.
 - The budget is **account-wide** and sends alerts; it is not a hard spending cap. EC2, RDS, IPv4, S3, snapshots, Secrets Manager and CloudWatch can incur charges as soon as they are created. Set or verify billing alerts before applying the dev stack.
 - The AWS setup does not resolve PayPal delegated access. Current FinSig reporting is verified only for the first-party sandbox merchant.
