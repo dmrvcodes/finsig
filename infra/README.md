@@ -69,7 +69,8 @@ The AWS baseline is not used by the public FinSig demo, which runs on Render.
 To reduce credit consumption without changing the hosted demo, EventBridge
 Scheduler pauses only the `finsig-dev` EC2 and RDS instances on the remaining
 weekends of the judging period (December 5–6 and 12–13, 2026). Times are in
-`Europe/Kyiv`:
+`America/New_York` (Northern Virginia local time, EST on these dates). The AWS
+resources stay in `eu-central-1`; only the schedule's local time zone changes:
 
 | Action    | Time           |
 | --------- | -------------- |
