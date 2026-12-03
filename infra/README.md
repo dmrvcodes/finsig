@@ -16,6 +16,7 @@ infra/
     storage/           private, versioned S3 uploads
     identity/          invite-only Cognito user pool and OAuth code client
     budget/            account-wide monthly actual/forecast alerts
+    weekend-pause/     time-limited EC2/RDS weekend schedule
 ```
 
 ```mermaid
@@ -60,5 +61,28 @@ The S3 backend uses S3 lock files, versioning and server-side encryption. Terraf
 - RDS has deletion protection, seven-day backups and a final snapshot. S3 versioning retains previous objects. These protections can continue to incur charges after the app is stopped.
 - The budget is **account-wide** and sends alerts; it is not a hard spending cap. EC2, RDS, IPv4, S3, snapshots, Secrets Manager and CloudWatch can incur charges as soon as they are created. Set or verify billing alerts before applying the dev stack.
 - The AWS setup does not resolve PayPal delegated access. Current FinSig reporting is verified only for the first-party sandbox merchant.
+
+## Weekend pause during judging
+
+The AWS baseline is not used by the public FinSig demo, which runs on Render.
+To reduce credit consumption without changing the hosted demo, EventBridge
+Scheduler pauses only the `finsig-dev` EC2 and RDS instances on the remaining
+weekends of the judging period (December 5–6 and 12–13, 2026). Times are in
+`Europe/Kyiv`:
+
+| Action    | Time           |
+| --------- | -------------- |
+| Stop EC2  | Saturday 00:00 |
+| Stop RDS  | Saturday 00:05 |
+| Start RDS | Monday 00:00   |
+| Start EC2 | Monday 01:00   |
+
+The schedules end on December 15 at 18:00 Kyiv time. Their execution role is
+limited to these two instance ARNs and the FinSig schedule group. Scheduler
+retries a failed invocation three times within one hour. Check the EC2 and RDS
+states on Monday morning; a target API failure may leave a resource stopped.
+This pause saves only compute hours: EBS, the public IPv4 address, RDS storage,
+backups, and Secrets Manager can continue to accrue charges. No Render service
+is stopped or scheduled.
 
 Provider and service references: [S3 backend and lock file](https://developer.hashicorp.com/terraform/language/backend/s3), [RDS subnet groups](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_CreateDBInstance.html), [EC2 SSM permissions](https://docs.aws.amazon.com/systems-manager/latest/userguide/setup-instance-permissions.html), [AWS login credential process](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html).
