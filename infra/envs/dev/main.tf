@@ -54,3 +54,13 @@ module "budget" {
   limit_usd          = var.monthly_budget_usd
   notification_email = var.budget_alert_email
 }
+
+module "weekend_pause" {
+  source        = "../../modules/weekend-pause"
+  name          = var.name
+  account_id    = data.aws_caller_identity.current.account_id
+  region        = var.region
+  instance_id   = module.app.instance_id
+  db_identifier = module.database.identifier
+  db_arn        = module.database.arn
+}

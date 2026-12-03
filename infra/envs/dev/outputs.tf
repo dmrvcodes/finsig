@@ -37,3 +37,7 @@ output "cognito_client_id" {
 output "cognito_issuer" {
   value = "https://cognito-idp.${var.region}.amazonaws.com/${module.identity.user_pool_id}"
 }
+
+output "weekend_pause_schedules" {
+  value = module.weekend_pause.schedule_names
+}
