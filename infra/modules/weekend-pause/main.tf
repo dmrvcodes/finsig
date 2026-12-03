@@ -16,12 +16,12 @@ locals {
     stop_rds = {
       expression = "cron(5 0 ? * SAT *)"
       target_arn = "arn:${data.aws_partition.current.partition}:scheduler:::aws-sdk:rds:stopDBInstance"
-      input      = { DBInstanceIdentifier = var.db_identifier }
+      input      = { DbInstanceIdentifier = var.db_identifier }
     }
     start_rds = {
       expression = "cron(0 0 ? * MON *)"
       target_arn = "arn:${data.aws_partition.current.partition}:scheduler:::aws-sdk:rds:startDBInstance"
-      input      = { DBInstanceIdentifier = var.db_identifier }
+      input      = { DbInstanceIdentifier = var.db_identifier }
     }
     start_ec2 = {
       expression = "cron(0 1 ? * MON *)"
