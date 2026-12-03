@@ -1,6 +1,6 @@
 # FinSig AWS infrastructure
 
-Target: account `623588627433`, region `eu-central-1`, environment `dev`. This is the AWS baseline from the product plan, not an application deployment. It provisions a single EC2 host for Next.js, worker and Caddy; a private PostgreSQL RDS instance; private S3 uploads; Cognito; one Secrets Manager secret shell; CloudWatch log group; and an account-wide monthly cost budget. It does not yet install Docker, deploy the app, configure DNS/TLS, create a least-privilege PostgreSQL application user, or populate application secrets.
+Target: account `623588627433`, region `us-east-1` (Northern Virginia), environment `dev-use1`. Terraform state remains in the encrypted S3 backend in `eu-central-1`; the backend location is separate from the resource region. This is the AWS baseline from the product plan, not an application deployment. It provisions a single EC2 host; private PostgreSQL RDS; private S3 uploads; Cognito; a Secrets Manager app-secret shell; CloudWatch log group; and time-limited weekend schedules. The existing account-wide budget remains global. The stack does not yet install Docker, deploy the app, configure DNS/TLS, create a least-privilege PostgreSQL application user, or populate application secrets.
 
 ## Layout
 
@@ -8,7 +8,8 @@ Target: account `623588627433`, region `eu-central-1`, environment `dev`. This i
 infra/
   bootstrap/           S3 state bucket, local bootstrap state
   deploy-identity/     GitHub OIDC provider and FinSig_admin deploy role
-  envs/dev/            one composition root and remote state
+  envs/dev/            retired Frankfurt environment (do not initialize/apply)
+  envs/dev-use1/       active Northern Virginia composition and separate remote state
   modules/
     network/           VPC, public app subnet, two private DB subnets, security groups
     app/               EC2, EIP, SSM role, app secret shell, log group
@@ -37,18 +38,20 @@ The [GitHub deployment identity](deploy-identity/README.md) is an independent
 Terraform root. `bootstrap/` creates the encrypted, versioned S3 state bucket;
 `deploy-identity/` stores its state in that bucket. After the required `ci-gate`
 passes on a commit to `main`, `.github/workflows/infra-deploy.yml` applies the
-`envs/dev/` stack with GitHub OIDC and the S3 backend. It only runs for commits
-that change `infra/` or the deployment workflow. Budget notifications use the
-`AWS_BUDGET_ALERT_EMAIL` GitHub Actions secret; the value is neither stored in
-Git nor printed in workflow logs. The same workflow supports a manual recovery
-run from `main`; AWS and Render deployments are separate explicit inputs.
+`envs/dev-use1/` stack with GitHub OIDC and the S3 backend. The AWS provider
+uses `us-east-1`; the S3 backend continues to use `eu-central-1`. It only runs for commits
+that change `infra/` or the deployment workflow. The account-wide monthly AWS
+Budget is retained in the account, but is intentionally outside the regional
+`dev-use1` Terraform state to avoid creating a duplicate global budget. The same
+workflow supports a manual recovery run from `main`; AWS and Render deployments
+are separate explicit inputs.
 
-1. The CI deploy job assumes `arn:aws:iam::623588627433:role/finsig/FinSig_admin`. Its trust policy is restricted to GitHub Actions for `dmrvcodes/finsig` on `main`; AWS role credentials are short-lived OIDC credentials. For local Terraform work, use the project-scoped `./scripts/aws-finsig` wrapper. It checks the AWS account and blocks root credentials; raw `terraform` or `aws` does not automatically select the project account.
+1. The CI deploy job assumes `arn:aws:iam::623588627433:role/finsig/FinSig_admin`. Its trust policy is restricted to GitHub Actions for `dmrvcodes/finsig` on `main`; AWS role credentials are short-lived OIDC credentials. Local AWS CLI commands must explicitly select `us-east-1` for resources and `eu-central-1` for the state bucket.
 2. From the repository root, run `./scripts/aws-finsig terraform -chdir=infra/bootstrap init`, then `plan`, then review and `apply`. This creates the S3 state bucket. Bootstrap's local state is gitignored; keep a secure backup of it. Do not delete the state bucket while other Terraform states exist.
-3. Copy `infra/envs/dev/backend.hcl.example` to `backend.hcl`, and `terraform.tfvars.example` to `terraform.tfvars`. Replace the example HTTPS origin and budget email with real values. An HTTPS origin is required for Cognito callbacks even though the app is not deployed yet.
-4. For the deploy identity, copy `infra/deploy-identity/backend.hcl.example` to `infra/deploy-identity/backend.hcl`, then run `./scripts/aws-finsig terraform -chdir=infra/deploy-identity init -backend-config=backend.hcl`. Its state is already migrated to S3. For local application-stack work, copy `infra/envs/dev/backend.hcl.example` to `infra/envs/dev/backend.hcl`, initialize with `-backend-config=backend.hcl`, then run `plan -out=dev.tfplan`. Review the resource list and costs before applying. Plan files are gitignored because they can contain sensitive infrastructure data.
+3. Copy `infra/envs/dev-use1/backend.hcl.example` to `infra/envs/dev-use1/backend.hcl` and `terraform.tfvars.example` to `terraform.tfvars`. The snapshot identifier in the example is the cross-region copy used for cutover. An HTTPS origin is required for Cognito callbacks even though the app is not deployed yet. Do not use the retired `infra/envs/dev` root; it has no active resources and exists only as a migration record.
+4. For the deploy identity, copy `infra/deploy-identity/backend.hcl.example` to `infra/deploy-identity/backend.hcl`, then initialize it with the project AWS profile. For local application-stack work, initialize `infra/envs/dev-use1` with its backend config, then run `plan -out=dev-use1.tfplan`. Review the plan before applying. Plan files are gitignored because they can contain sensitive infrastructure data.
 
-For syntax checks without AWS credentials, use `terraform -chdir=infra/bootstrap init -backend=false`, `terraform -chdir=infra/envs/dev init -backend=false`, then `terraform fmt -check -recursive infra` and `terraform -chdir=infra/envs/dev validate`. These commands do not create AWS resources.
+For syntax checks without AWS credentials, use `terraform -chdir=infra/bootstrap init -backend=false`, `terraform -chdir=infra/envs/dev-use1 init -backend=false`, then `terraform fmt -check -recursive infra` and `terraform -chdir=infra/envs/dev-use1 validate`. These commands do not create AWS resources.
 
 The S3 backend uses S3 lock files, versioning and server-side encryption. Terraform 1.14's backend does not consume `aws login` directly; the ignored project-local `finsig-terraform` profile delegates to `aws configure export-credentials` for the project-local login profile. The config and login cache never use the global AWS profile. Do not put access keys in `.tfvars`, backend config or Git.
 
@@ -65,12 +68,12 @@ The S3 backend uses S3 lock files, versioning and server-side encryption. Terraf
 
 ## Weekend pause during judging
 
-The AWS baseline is not used by the public FinSig demo, which runs on Render.
+The AWS baseline is not used by the public FinSig demo, which runs on Render. The EC2 instance is a clean Amazon Linux host; no FinSig application or container is deployed there yet. The RDS instance is a restored PostgreSQL snapshot, has network access limited to the VPC app security group, and currently has no application tables.
 To reduce credit consumption without changing the hosted demo, EventBridge
-Scheduler pauses only the `finsig-dev` EC2 and RDS instances on the remaining
+Scheduler pauses only the `finsig-dev-use1` EC2 and RDS instances on the remaining
 weekends of the judging period (December 5–6 and 12–13, 2026). Times are in
-`America/New_York` (Northern Virginia local time, EST on these dates). The AWS
-resources stay in `eu-central-1`; only the schedule's local time zone changes:
+`America/New_York` (Northern Virginia local time, EST on these dates). The stack
+and its schedules are in `us-east-1`:
 
 | Action    | Time           |
 | --------- | -------------- |

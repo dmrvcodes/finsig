@@ -11,9 +11,10 @@ resource "aws_db_instance" "this" {
   allocated_storage            = var.allocated_storage
   storage_type                 = "gp3"
   storage_encrypted            = true
-  db_name                      = "finsig"
-  username                     = "finsig_admin"
-  manage_master_user_password  = true
+  snapshot_identifier          = var.snapshot_identifier
+  db_name                      = var.snapshot_identifier == null ? "finsig" : null
+  username                     = var.snapshot_identifier == null ? "finsig_admin" : null
+  manage_master_user_password  = var.manage_master_user_password
   db_subnet_group_name         = aws_db_subnet_group.this.name
   vpc_security_group_ids       = [var.security_group_id]
   publicly_accessible          = false

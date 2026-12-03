@@ -1,16 +1,16 @@
 variable "region" {
   type    = string
-  default = "eu-central-1"
+  default = "us-east-1"
 
   validation {
-    condition     = var.region == "eu-central-1"
-    error_message = "FinSig dev is pinned to eu-central-1."
+    condition     = var.region == "us-east-1"
+    error_message = "FinSig Virginia dev is pinned to us-east-1."
   }
 }
 
 variable "name" {
   type    = string
-  default = "finsig-dev"
+  default = "finsig-dev-use1"
 
   validation {
     condition     = can(regex("^[a-z][a-z0-9-]{2,30}$", var.name))
@@ -25,26 +25,6 @@ variable "app_base_url" {
   validation {
     condition     = can(regex("^https://[^/]+$", var.app_base_url))
     error_message = "app_base_url must be an HTTPS origin without a trailing slash or path."
-  }
-}
-
-variable "budget_alert_email" {
-  description = "Email to receive account-wide AWS budget alerts."
-  type        = string
-
-  validation {
-    condition     = can(regex("^[^@[:space:]]+@[^@[:space:]]+\\.[^@[:space:]]+$", var.budget_alert_email))
-    error_message = "budget_alert_email must be an email address."
-  }
-}
-
-variable "monthly_budget_usd" {
-  type    = string
-  default = "100"
-
-  validation {
-    condition     = can(tonumber(var.monthly_budget_usd) > 0)
-    error_message = "monthly_budget_usd must be positive."
   }
 }
 
@@ -66,4 +46,16 @@ variable "db_allocated_storage" {
     condition     = var.db_allocated_storage >= 20
     error_message = "db_allocated_storage must be at least 20 GiB."
   }
+}
+
+variable "db_snapshot_identifier" {
+  description = "RDS snapshot ARN to restore into Virginia during cutover."
+  type        = string
+  default     = null
+}
+
+variable "manage_master_user_password" {
+  description = "Store the RDS master password in Secrets Manager after restore."
+  type        = bool
+  default     = true
 }

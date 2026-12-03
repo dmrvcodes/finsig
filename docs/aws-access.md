@@ -1,13 +1,14 @@
 # FinSig AWS access
 
-Target account: `623588627433`. Region: `eu-central-1`. The project uses the named `finsig-personal` profile stored in the ignored `.aws/config` file inside this repository. Its credentials and login cache also stay under the ignored `.aws/` directory. Existing profiles in the user's global AWS configuration are untouched.
+Target account: `623588627433`. Active resource region: `us-east-1` (Northern Virginia). Terraform's S3 backend remains in `eu-central-1`. The project uses the named `finsig-personal` profile stored in the ignored `.aws/config` file inside this repository. Its credentials and login cache also stay under the ignored `.aws/` directory. Existing profiles in the user's global AWS configuration are untouched.
 
 Run the wrapper only from within the FinSig directory:
 
 ```bash
 ./scripts/aws-finsig login
 ./scripts/aws-finsig identity
-./scripts/aws-finsig aws ec2 describe-vpcs --region eu-central-1
+./scripts/aws-finsig aws ec2 describe-vpcs --region us-east-1
+./scripts/aws-finsig aws s3api head-bucket --bucket finsig-tfstate-623588627433-eu-central-1 --region eu-central-1
 ```
 
 The `login` command opens a browser authorization flow. Select the personal AWS console identity for account `623588627433`; do not approve a corporate identity. The `identity` and `aws` commands verify the account through STS and refuse to continue if the result differs. The wrapper removes inherited credential environment variables and rejects profile and endpoint overrides.

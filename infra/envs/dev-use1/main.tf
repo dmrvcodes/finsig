@@ -29,12 +29,14 @@ module "identity" {
 }
 
 module "database" {
-  source            = "../../modules/database"
-  name              = var.name
-  subnet_ids        = module.network.database_subnet_ids
-  security_group_id = module.network.database_security_group_id
-  instance_class    = var.db_instance_class
-  allocated_storage = var.db_allocated_storage
+  source                      = "../../modules/database"
+  name                        = var.name
+  subnet_ids                  = module.network.database_subnet_ids
+  security_group_id           = module.network.database_security_group_id
+  instance_class              = var.db_instance_class
+  allocated_storage           = var.db_allocated_storage
+  snapshot_identifier         = var.db_snapshot_identifier
+  manage_master_user_password = var.manage_master_user_password
 }
 
 module "app" {
@@ -46,13 +48,6 @@ module "app" {
   uploads_bucket_arn = module.storage.bucket_arn
 
   depends_on = [module.network]
-}
-
-module "budget" {
-  source             = "../../modules/budget"
-  name               = var.name
-  limit_usd          = var.monthly_budget_usd
-  notification_email = var.budget_alert_email
 }
 
 module "weekend_pause" {
