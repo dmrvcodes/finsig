@@ -101,10 +101,11 @@ resource "aws_instance" "app" {
 
   tags = { Name = "${var.name}-app" }
 
-  # The SSM parameter tracks the newest AMI. Do not replace an existing host
-  # merely because AWS publishes a newer image during an unrelated apply.
+  # The SSM parameter tracks the newest AMI. The EIP association can also make
+  # AWS report public IPv4 association as true after launch. Neither should
+  # replace an existing host during an unrelated Terraform apply.
   lifecycle {
-    ignore_changes = [ami]
+    ignore_changes = [ami, associate_public_ip_address]
   }
 
   depends_on = [aws_iam_role_policy_attachment.ssm]
