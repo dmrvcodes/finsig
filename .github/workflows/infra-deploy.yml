@@ -17,6 +17,11 @@ on:
         required: true
         type: boolean
         default: false
+      terraform_lock_id:
+        description: Force-unlock a verified stale Terraform state lock before planning (manual dispatch only)
+        required: false
+        type: string
+        default: ''
 
 concurrency:
   group: deploy-finsig-main
@@ -144,6 +149,17 @@ jobs:
             -backend-config='use_lockfile=true' \
             -backend-config='encrypt=true' \
             -backend-config='allowed_account_ids=["623588627433"]'
+      - name: Force-unlock verified stale Terraform state
+        if: github.event_name == 'workflow_dispatch' && inputs.terraform_lock_id != ''
+        env:
+          TF_LOCK_ID: ${{ inputs.terraform_lock_id }}
+        run: |
+          set -euo pipefail
+          [[ "$TF_LOCK_ID" =~ ^[0-9a-fA-F-]{36}$ ]] || {
+            echo 'Terraform lock ID must be a UUID.' >&2
+            exit 1
+          }
+          terraform -chdir=infra/envs/dev force-unlock -force "$TF_LOCK_ID"
       - name: Plan AWS stack
         run: terraform -chdir=infra/envs/dev plan -no-color -out=dev.tfplan
       - name: Reject destructive AWS plans
