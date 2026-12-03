@@ -50,7 +50,7 @@ variable "monthly_budget_usd" {
 
 variable "ec2_instance_type" {
   type    = string
-  default = "t3.small"
+  default = "t3a.small"
 }
 
 variable "db_instance_class" {

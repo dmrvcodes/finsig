@@ -4,7 +4,7 @@ locals {
   # Two weekends remain before judging ends on 15 December 2026. These
   # schedules have no invocations after that date.
   judging_end_utc = "2026-12-15T16:00:00Z"
-  timezone        = "Europe/Kyiv"
+  timezone        = "America/New_York"
   instance_arn    = "arn:${data.aws_partition.current.partition}:ec2:${var.region}:${var.account_id}:instance/${var.instance_id}"
 
   schedules = {
